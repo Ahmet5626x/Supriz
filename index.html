@@ -1,0 +1,2607 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="theme-color" content="#000000" />
+    <style>
+      @supports (height: 100dvh) {
+        html,
+        body {
+          height: 100dvh;
+        }
+      }
+    </style>
+    <title>Doğum Günü</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Gelasio:ital,wght@0,400;0,700;1,400&display=swap"
+    />
+    <style>
+      /* single dark look: a full-screen 800x1200 stage, letterboxed */
+      :root {
+        --void: #000;
+        color-scheme: dark;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: var(--void);
+        overscroll-behavior: none;
+      }
+      #wrap,
+      #wrap * {
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #wrap {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--void);
+      }
+      canvas#stage {
+        display: block;
+        flex: none;
+        cursor: none;
+        outline: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="wrap">
+      <canvas
+        id="stage"
+        width="800"
+        height="1200"
+        tabindex="0"
+        aria-label="Dilek Tut. ENTER başlatır; mumları üflemek için SPACE tuşunu basılı tutup bırakın. R baştan başlatır, F tam ekran yapar. Dokunmatik ekranda dokunun ve basılı tutun."
+      ></canvas>
+    </div>
+    <script>
+      (() => {
+        "use strict";
+        const W = 800,
+          H = 1200,
+          FPS = 60,
+          CW = 560,
+          CH = 520,
+          CAKE_X0 = 120,
+          CAKE_Y = 330,
+          N_CANDLES = 9,
+          TAU = Math.PI * 2;
+        // Same random sequences as the Python original (seed 3 for stars, seed 21 for the cake)
+        const STARS = [
+          [648, 64, 41.58, 0],
+          [694, 433, 31.59, 0],
+          [496, 356, 36.18, 0],
+          [27, 85, 52.39, 0],
+          [336, 320, 66.08, 0],
+          [604, 711, 44.89, 0],
+          [519, 518, 45.49, 1],
+          [62, 724, 45.89, 0],
+          [35, 663, 65.96, 0],
+          [152, 575, 27.12, 0],
+          [415, 279, 31.36, 0],
+          [416, 693, 39.5, 0],
+          [198, 222, 76.92, 0],
+          [522, 163, 83.09, 0],
+          [4, 508, 82.41, 0],
+          [764, 564, 86.49, 1],
+          [474, 632, 52.57, 0],
+          [308, 109, 73.89, 0],
+          [502, 648, 44.28, 0],
+          [318, 297, 67.9, 0],
+          [637, 134, 77.28, 0],
+          [265, 422, 89.48, 0],
+          [201, 633, 36.83, 0],
+          [774, 464, 67.48, 0],
+          [483, 585, 80.29, 1],
+          [428, 275, 30.94, 0],
+          [572, 159, 85.1, 1],
+          [54, 221, 59.5, 0],
+          [454, 718, 74.57, 0],
+          [598, 405, 74.42, 1],
+          [236, 506, 50.78, 0],
+          [70, 498, 71.84, 0],
+          [244, 413, 38.87, 0],
+          [495, 94, 58.65, 0],
+          [582, 576, 52.56, 1],
+          [494, 393, 39.37, 0],
+          [548, 289, 51.63, 0],
+          [66, 292, 49.42, 0],
+          [393, 358, 31.53, 0],
+          [57, 685, 64.4, 0],
+          [7, 704, 83.95, 0],
+          [107, 605, 82.41, 0],
+          [443, 359, 48.99, 0],
+          [391, 425, 47.25, 0],
+          [134, 433, 32.31, 0],
+          [744, 290, 74.47, 1],
+          [86, 126, 60.88, 0],
+          [705, 495, 48.3, 0],
+          [676, 693, 42.07, 1],
+          [111, 208, 48.78, 0],
+          [500, 399, 90.59, 1],
+          [631, 309, 71.77, 0],
+          [740, 743, 35.05, 0],
+          [75, 655, 28.71, 0],
+          [21, 130, 78.75, 0],
+          [240, 400, 25.63, 1],
+          [94, 309, 84.31, 0],
+          [102, 498, 53.37, 0],
+          [788, 523, 46.58, 0],
+          [359, 569, 59.66, 0],
+          [226, 384, 36.2, 0],
+          [80, 649, 64.54, 0],
+          [377, 1, 48.83, 0],
+          [784, 510, 64.27, 0],
+          [668, 652, 72.85, 0],
+          [142, 418, 71.65, 0],
+          [408, 498, 68.05, 0],
+          [473, 357, 26.89, 0],
+          [380, 638, 69.8, 0],
+          [75, 291, 49.96, 0],
+          [541, 58, 85.65, 0],
+          [94, 716, 34.5, 1],
+          [30, 665, 53.08, 0],
+          [224, 284, 71.17, 1],
+          [346, 362, 71.2, 0],
+          [432, 10, 81.76, 0],
+          [462, 324, 64.37, 0],
+          [85, 659, 39.85, 0],
+          [260, 125, 68.13, 0],
+          [779, 656, 34.43, 0],
+          [168, 664, 39.02, 0],
+          [446, 530, 76.67, 0],
+          [120, 475, 71.82, 0],
+          [623, 485, 65.42, 0],
+          [287, 381, 48.55, 0],
+          [213, 686, 38.13, 1],
+          [145, 10, 84.65, 0],
+          [675, 176, 43.63, 0],
+          [529, 446, 58.96, 0],
+          [476, 156, 86.46, 0],
+          [511, 601, 81.15, 0],
+          [23, 371, 67.67, 0],
+          [48, 142, 60.11, 0],
+          [121, 676, 26.51, 0],
+          [132, 243, 34.52, 1],
+          [344, 591, 92.14, 0],
+          [561, 285, 60.69, 0],
+          [683, 555, 29.49, 0],
+          [274, 645, 59.52, 0],
+          [589, 578, 69.56, 0],
+          [192, 406, 41.05, 0],
+          [546, 739, 25.74, 0],
+          [126, 655, 41.2, 1],
+          [583, 297, 48.1, 0],
+          [526, 318, 90.94, 1],
+          [331, 702, 28.2, 0],
+          [408, 248, 75.9, 1],
+          [777, 333, 72.44, 0],
+          [236, 600, 35.74, 0],
+          [503, 456, 27.01, 0],
+          [550, 310, 42.23, 0],
+          [287, 484, 28.35, 0],
+          [301, 226, 43.09, 0],
+          [337, 441, 88.28, 0],
+          [775, 219, 47.7, 1],
+          [391, 181, 67.32, 0],
+          [220, 220, 49.1, 0],
+          [155, 713, 30.93, 1],
+          [360, 565, 59.7, 0],
+          [411, 471, 78.23, 1],
+          [679, 715, 92.06, 0],
+          [594, 349, 44.06, 0],
+          [588, 153, 62.42, 0],
+          [372, 377, 82.9, 1],
+          [533, 657, 33.62, 0],
+          [567, 536, 46.14, 1],
+          [627, 65, 80.53, 1],
+          [260, 42, 91.19, 0],
+          [515, 276, 38.47, 0],
+          [752, 586, 71.8, 0],
+          [4, 391, 93.46, 0],
+          [130, 63, 30.24, 0],
+          [788, 545, 68.98, 0],
+          [311, 219, 50.98, 0],
+          [423, 277, 43.66, 0],
+          [190, 110, 39.55, 0],
+          [302, 296, 48.89, 0],
+          [518, 665, 40.33, 1],
+          [212, 366, 65.19, 0],
+          [656, 440, 72.47, 0],
+          [341, 180, 70.16, 1],
+          [689, 49, 28.87, 1],
+          [7, 581, 50.96, 0],
+          [303, 336, 39.49, 1],
+          [12, 136, 85.08, 0],
+          [467, 313, 43.51, 0],
+          [653, 522, 51.87, 0],
+          [462, 295, 65.13, 0],
+          [655, 430, 88.11, 0],
+          [384, 39, 51.58, 1],
+          [45, 279, 81.21, 0],
+          [414, 422, 31.04, 0],
+          [745, 456, 46.18, 0],
+          [66, 30, 38.13, 0],
+          [777, 35, 34.25, 0],
+          [62, 528, 66.25, 1],
+          [659, 205, 74.43, 0],
+          [106, 145, 25.16, 0],
+          [209, 692, 28.47, 0],
+          [791, 676, 74.04, 0],
+          [344, 482, 33.36, 0],
+          [352, 196, 86.3, 0],
+          [622, 567, 51.29, 0],
+          [238, 729, 50.86, 0],
+          [434, 121, 32.58, 0],
+          [329, 45, 67.09, 1],
+          [222, 498, 77.74, 0],
+          [146, 290, 52.26, 0],
+          [432, 525, 80.14, 1],
+          [218, 242, 28.87, 0],
+          [308, 546, 90.58, 0],
+          [407, 51, 53.13, 0],
+          [192, 376, 49.46, 0],
+          [430, 643, 35.21, 0],
+          [582, 110, 37.61, 0],
+          [260, 188, 81.35, 0],
+          [364, 135, 69.05, 0],
+          [104, 50, 94.94, 0],
+          [732, 98, 58.64, 1],
+          [289, 587, 30.26, 1],
+        ];
+        const CAKE_RND = [
+          0.16495, 0.68977, 0.635, 0.4791, 0.21601, 0.79263, 0.80785, 0.51246,
+          0.50508, 0.23606, 0.00318, 0.37105, 0.58536, 0.06926, 0.79375,
+          0.23225, 0.23269, 0.04234, 0.99756, 0.73869, 0.87504, 0.61589,
+          0.03407, 0.32893, 0.49755, 0.11581, 0.95196, 0.36845, 0.15481,
+          0.81751, 0.12488, 0.92794, 0.45313, 0.552, 0.34292, 0.4847, 0.18691,
+          0.03714, 0.86589, 0.23487, 0.78026, 0.20856, 0.96877, 0.89397,
+          0.75479, 0.76279, 0.58077, 0.72976, 0.12248, 0.47633, 0.82702,
+          0.20108, 0.92317, 0.88756, 0.4096, 0.36522, 0.45132, 0.38578, 0.99484,
+          0.38659, 0.02684, 0.09326, 0.71809, 0.99282, 0.49601, 0.49154,
+          0.55043, 0.74818, 0.22203, 0.6089, 0.55649, 0.62262, 0.18068, 0.17009,
+          0.34821, 0.92707, 0.34661, 0.59724, 0.30661, 0.10327, 0.06564, 0.8137,
+          0.77702, 0.37488, 0.68335, 0.6759, 0.8987, 0.95828, 0.40701, 0.98911,
+          0.96143, 0.59052, 0.88317, 0.49091, 0.37556, 0.24721, 0.87614,
+          0.16229, 0.06934, 0.80528, 0.77392, 0.48317, 0.837, 0.05217, 0.25798,
+          0.28987, 0.41955, 0.17063, 0.06945, 0.33808, 0.89915, 0.98345,
+          0.74585, 0.47897, 0.25221, 0.95888, 0.52563, 0.72861, 0.0283, 0.21209,
+          0.83826, 0.79522, 0.88145, 0.60136, 0.42608, 0.58114, 0.84934,
+          0.30798, 0.53433, 0.27598, 0.76826, 0.01023, 0.6853, 0.95397, 0.0235,
+          0.59369, 0.64386, 0.85168, 0.58434, 0.2572, 0.40561, 0.95871, 0.90561,
+          0.13354, 0.09484, 0.09394, 0.02532, 0.44686, 0.14083, 0.86734,
+          0.65532, 0.12653, 0.53866, 0.32428, 0.49387, 0.21961, 0.16608,
+          0.18394, 0.37781, 0.70998, 0.55004, 0.04618, 0.71088, 0.87387,
+          0.77425, 0.79073, 0.00782, 0.46388, 0.06349, 0.76392, 0.1753, 0.71149,
+          0.25291, 0.69673, 0.31362, 0.04191, 0.38887, 0.30941, 0.90075,
+          0.29503, 0.50312, 0.54933, 0.94822, 0.09856, 0.60118, 0.50821,
+          0.73457, 0.96711, 0.31016, 0.69945, 0.52579, 0.56068, 0.06372,
+          0.81469, 0.97685, 0.35523, 0.3181, 0.99322, 0.10761, 0.07611, 0.07333,
+          0.81433, 0.75991, 0.44806, 0.62139, 0.01978, 0.64465, 0.44264,
+          0.51743, 0.3894, 0.40151, 0.22549, 0.04882, 0.43392, 0.24706, 0.70418,
+          0.8173, 0.72376, 0.45599, 0.23644, 0.38541, 0.48678, 0.63182, 0.96313,
+          0.08541, 0.47971, 0.49188, 0.71717, 0.89049, 0.77952, 0.62681,
+          0.75853, 0.66803, 0.85891, 0.69903, 0.68298, 0.24531, 0.91668,
+          0.38595, 0.61471, 0.82483, 0.9637, 0.98921, 0.00639, 0.31262, 0.31173,
+          0.39122, 0.14542, 0.55324, 0.07952, 0.3026, 0.94352, 0.74236, 0.46235,
+          0.10822, 0.956, 0.70395, 0.20582, 0.33529, 0.64158, 0.68163, 0.26087,
+          0.95124, 0.32211, 0.25424, 0.84537, 0.15341, 0.68116, 0.19988,
+          0.59797, 0.27741, 0.379, 0.94073, 0.46697, 0.43688, 0.61709, 0.28063,
+          0.17435, 0.38463, 0.2724, 0.18846, 0.96079, 0.03438, 0.81043, 0.93475,
+          0.7046, 0.01899, 0.5012, 0.03927, 0.60786, 0.70041, 0.24023, 0.0076,
+          0.5444, 0.09452, 0.30896, 0.4541, 0.89445, 0.37004, 0.13495, 0.79171,
+          0.82235, 0.52942, 0.04916, 0.18757, 0.40297, 0.5519, 0.22512, 0.80237,
+          0.84349, 0.92516, 0.88356, 0.01761, 0.58207, 0.08044, 0.89968,
+          0.74693, 0.75928, 0.18829, 0.05965, 0.8152, 0.60652, 0.62028, 0.47111,
+          0.80011, 0.338, 0.26973, 0.35313, 0.29799, 0.62711, 0.89015, 0.07102,
+          0.06763, 0.51176, 0.67801, 0.18978, 0.26986, 0.05876, 0.03715,
+          0.49506, 0.68076, 0.65317, 0.15819, 0.10411, 0.93087, 0.53856,
+          0.40842, 0.69086, 0.72782, 0.52458, 0.07831, 0.82728, 0.21372,
+          0.04048, 0.35227, 0.53255, 0.62823, 0.17409, 0.70963, 0.49381,
+          0.16201, 0.85096, 0.80674, 0.90637, 0.67948, 0.21731, 0.77768,
+          0.90276, 0.53326, 0.90847, 0.97018, 0.39015, 0.94183, 0.93678,
+          0.79387, 0.01125, 0.35192, 0.61359, 0.60719, 0.75568, 0.64686,
+          0.16147, 0.9308, 0.53623, 0.88169, 0.20683, 0.99806, 0.55486, 0.77558,
+          0.73996, 0.88279, 0.36236, 0.08282, 0.40557, 0.17827, 0.53985,
+          0.81497, 0.36222, 0.13105, 0.027, 0.42295, 0.58043, 0.02629, 0.66544,
+          0.21087, 0.10704, 0.9277, 0.52303, 0.89508, 0.51394, 0.12285, 0.24005,
+          0.42426, 0.64087, 0.77088, 0.75138, 0.65078, 0.25295, 0.43013,
+          0.37804, 0.48958, 0.26549, 0.53782, 0.45878, 0.03555, 0.8229, 0.58644,
+          0.80275, 0.73654, 0.73083, 0.99346, 0.37687, 0.39361, 0.00375,
+          0.66435, 0.58148, 0.57644, 0.99765, 0.19693, 0.22727, 0.73414,
+          0.81238, 0.48283, 0.05495, 0.37042, 0.82637, 0.49983, 0.46149,
+          0.38945, 0.62848, 0.59849, 0.69303, 0.86527, 0.75129, 0.37492,
+          0.25039, 0.78189, 0.79292, 0.92815, 0.19879, 0.84769, 0.8906, 0.07722,
+          0.30798, 0.63367, 0.14616, 0.83116, 0.26484, 0.68235, 0.2958, 0.21821,
+          0.20696, 0.49757, 0.71305, 0.21786, 0.68641, 0.3351, 0.64926, 0.36819,
+          0.19326, 0.14103, 0.05775, 0.69635, 0.41367, 0.12324, 0.88056, 0.6548,
+          0.02116, 0.72474, 0.59465, 0.44375, 0.50063, 0.96222, 0.3739, 0.63621,
+          0.63573, 0.36573, 0.34638, 0.75498, 0.63576, 0.45692, 0.51378, 0.2235,
+          0.78941, 0.01988, 0.64319, 0.45495, 0.22138, 0.5868, 0.58303, 0.08678,
+          0.49011, 0.16507, 0.7991, 0.32694, 0.32835, 0.21539, 0.04813, 0.18667,
+          0.15168, 0.62418, 0.84735, 0.22102, 0.11176, 0.53446, 0.11561,
+          0.40523, 0.76087, 0.20316, 0.69964, 0.5387, 0.08499, 0.24254, 0.59939,
+          0.09625, 0.20367, 0.57673, 0.81809, 0.52042, 0.66351, 0.00907, 0.3026,
+          0.31814, 0.91342, 0.35752, 0.78481, 0.03432, 0.49842, 0.89145,
+          0.77131, 0.57967, 0.18214, 0.92623, 0.07979, 0.9647, 0.77622, 0.71971,
+          0.53063, 0.16398, 0.34086, 0.66395, 0.65598, 0.38931, 0.80121,
+          0.05341, 0.28726, 0.09044, 0.32482, 0.79293, 0.75345, 0.14937,
+          0.30839, 0.11212, 0.66191, 0.44258, 0.23158, 0.37417, 0.86521,
+          0.42514, 0.69085, 0.62771, 0.47361, 0.55641, 0.36383, 0.19837,
+          0.49442, 0.3045, 0.33008, 0.18654, 0.91336, 0.42551, 0.20025, 0.03173,
+          0.21423, 0.86847, 0.33687, 0.66706, 0.23051, 0.65061, 0.45024,
+          0.73639, 0.52845, 0.37538, 0.2801, 0.59426, 0.83187, 0.69159, 0.48012,
+          0.32851, 0.89143, 0.84623, 0.1458, 0.67924, 0.77208, 0.67578, 0.96434,
+          0.879, 0.24606, 0.99674, 0.32764, 0.37981, 0.97639, 0.16727, 0.39544,
+          0.62591, 0.27289, 0.26702, 0.79421, 0.61252, 0.74385, 0.78992,
+          0.87213, 0.89359, 0.82338, 0.97845, 0.49931, 0.70159, 0.51386,
+          0.96929, 0.65503, 0.43058, 0.66404, 0.29488, 0.12948, 0.3863, 0.13688,
+          0.00401, 0.09253, 0.45435, 0.76334, 0.04852, 0.63669, 0.11132,
+          0.51036, 0.29579, 0.44595, 0.71193, 0.41341, 0.39175, 0.72853,
+          0.11586, 0.34893, 0.70182, 0.83492, 0.97941, 0.25715, 0.6252, 0.31262,
+          0.70184, 0.84619, 0.13508, 0.345, 0.93624, 0.3524, 0.63216, 0.81851,
+          0.27869, 0.78344, 0.00363, 0.34045, 0.1669, 0.34586, 0.21313, 0.02534,
+          0.80313, 0.1735, 0.5732, 0.55418, 0.84949, 0.84695, 0.62165, 0.16892,
+          0.76084, 0.0975, 0.92857, 0.30837, 0.25277, 0.2166, 0.39612, 0.79153,
+          0.85489, 0.74606, 0.72932, 0.24409, 0.3212, 0.30422, 0.43334, 0.87448,
+          0.99595, 0.08376, 0.96458, 0.91836, 0.46092, 0.6928, 0.7845, 0.18686,
+          0.61584, 0.9817, 0.88037, 0.9116, 0.08474, 0.71466, 0.48652, 0.90922,
+          0.16689, 0.54879, 0.1206, 0.80438, 0.72257, 0.03115, 0.30959, 0.14158,
+          0.63546, 0.62998, 0.06266, 0.95089, 0.96527, 0.44069, 0.57416,
+          0.36345, 0.60617, 0.39841, 0.44072, 0.74976, 0.18646, 0.29828,
+          0.76367, 0.22496, 0.06881, 0.91155, 0.15951, 0.41105, 0.31349,
+          0.26169, 0.35245, 0.53734, 0.11606, 0.53324, 0.05107, 0.07891,
+          0.20216, 0.24029, 0.34153, 0.29126, 0.83686, 0.658, 0.47318, 0.77138,
+          0.68588, 0.31538, 0.61589, 0.74545, 0.53433, 0.75252, 0.63279,
+          0.92789, 0.26412, 0.67157, 0.97683, 0.5281, 0.90524, 0.0947, 0.72353,
+          0.26537, 0.75029, 0.42348, 0.53503, 0.24852, 0.25704, 0.86549,
+          0.64332, 0.62874, 0.11574, 0.2931, 0.96812, 0.20324, 0.53782, 0.69657,
+          0.51049, 0.55426, 0.97018, 0.7814, 0.23703, 0.43021, 0.4197, 0.68375,
+          0.67498, 0.26099, 0.69241, 0.43125, 0.01527, 0.29185, 0.37687,
+          0.19693, 0.67071, 0.99237, 0.93152, 0.62963, 0.85722, 0.49166,
+          0.58662, 0.89373, 0.05967, 0.36232, 0.37409, 0.34104, 0.42783,
+          0.05717, 0.67906, 0.95679, 0.23418, 0.18574, 0.33466, 0.79647,
+          0.22651, 0.77092, 0.17271, 0.59505, 0.72117, 0.67386, 0.08445,
+          0.95664, 0.84797, 0.48099, 0.85941, 0.60098, 0.16858, 0.39692,
+          0.82076, 0.46375, 0.0419, 0.16578, 0.1862, 0.586, 0.6438, 0.44786,
+          0.40375, 0.96281, 0.34287, 0.67203, 0.20457, 0.51407, 0.17961,
+          0.11332, 0.33673, 0.11502, 0.38119, 0.6529, 0.54911, 0.79563, 0.47729,
+          0.08409, 0.72736, 0.40202, 0.75149, 0.97539, 0.52422, 0.25043,
+          0.35783, 0.49854, 0.31915, 0.10142, 0.39842, 0.65614, 0.81601,
+          0.76164, 0.88405, 0.8013, 0.41139, 0.64433, 0.05413, 0.79404, 0.70799,
+          0.26528, 0.47227, 0.27174, 0.79511, 0.42669, 0.78093, 0.92388,
+        ];
+        const SPARK_COLORS = {
+          gold: [255, 208, 110],
+          white: [255, 244, 225],
+          rose: [255, 170, 150],
+          blue: [170, 205, 255],
+          amber: [255, 150, 60],
+          champ: [245, 222, 160],
+        };
+        const COL_NAMES = Object.keys(SPARK_COLORS);
+        let TOUCH = matchMedia("(hover: none) and (pointer: coarse)").matches;
+
+        /* ---------- helpers ---------- */
+        const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+        const lerp = (a, b, t) => a + (b - a) * t;
+        const smooth = (t) => {
+          t = clamp(t);
+          return t * t * (3 - 2 * t);
+        };
+        const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t), 3);
+        const easeOutBack = (t, s = 1.6) => {
+          t = clamp(t) - 1;
+          return 1 + t * t * ((s + 1) * t + s);
+        };
+        const approach = (c, tg, rate, dt) =>
+          c + (tg - c) * (1 - Math.exp(-rate * dt));
+        const scaleCol = (c, k) =>
+          c.map((v) => Math.trunc(clamp(v * k, 0, 255)));
+        const rgb = (c, a) =>
+          a === undefined
+            ? `rgb(${c[0]},${c[1]},${c[2]})`
+            : `rgba(${c[0]},${c[1]},${c[2]},${a / 255})`;
+        const shade = (nx) =>
+          clamp(
+            0.6 +
+              0.4 * Math.sqrt(Math.max(0, 1 - nx * nx)) -
+              0.12 * nx +
+              0.16 * Math.exp(-Math.pow((nx + 0.5) / 0.13, 2)),
+            0.25,
+            1.25,
+          );
+        const uni = (a, b) => a + (b - a) * Math.random();
+        const randInt = (n) => Math.floor(Math.random() * n);
+        const pick = (a) => a[randInt(a.length)];
+        function normal(m, s) {
+          let u = 0;
+          while (!u) u = Math.random();
+          return (
+            m + s * Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * Math.random())
+          );
+        }
+        function poisson(l) {
+          const L = Math.exp(-l);
+          let k = 0,
+            p = 1;
+          do {
+            k++;
+            p *= Math.random();
+          } while (p > L);
+          return k - 1;
+        }
+        function weighted(v, p) {
+          let r = Math.random();
+          for (let i = 0; i < v.length; i++) {
+            r -= p[i];
+            if (r < 0) return v[i];
+          }
+          return v[v.length - 1];
+        }
+        function filterInPlace(a, keep) {
+          let j = 0;
+          for (let i = 0; i < a.length; i++) if (keep(a[i])) a[j++] = a[i];
+          a.length = j;
+        }
+        function surface(w, h) {
+          const c = document.createElement("canvas");
+          c.width = w;
+          c.height = h;
+          const x = c.getContext("2d");
+          x.imageSmoothingEnabled = true;
+          x.imageSmoothingQuality = "high";
+          return [c, x];
+        }
+        function pixels(w, h, fn) {
+          const [c, x] = surface(w, h),
+            im = x.createImageData(w, h),
+            d = im.data,
+            px = [0, 0, 0, 255];
+          for (let j = 0; j < h; j++)
+            for (let i = 0; i < w; i++) {
+              px[3] = 255;
+              fn(i, j, px);
+              const o = (j * w + i) * 4;
+              d[o] = px[0];
+              d[o + 1] = px[1];
+              d[o + 2] = px[2];
+              d[o + 3] = px[3];
+            }
+          x.putImageData(im, 0, 0);
+          return c;
+        }
+        function smoothScale(src, w, h) {
+          const [c, x] = surface(w, h);
+          x.drawImage(src, 0, 0, w, h);
+          return c;
+        }
+        // additive blit (pygame BLEND_RGB_ADD)
+        function addBlit(ctx, spr, x, y, a = 1) {
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = a;
+          ctx.drawImage(spr, x, y);
+          ctx.globalAlpha = 1;
+          ctx.globalCompositeOperation = "source-over";
+        }
+        function fillMode(ctx, mode, style) {
+          ctx.globalCompositeOperation = mode;
+          ctx.fillStyle = style;
+          ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+          ctx.globalCompositeOperation = "source-over";
+        }
+        function polygon(ctx, pts, color) {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+          ctx.closePath();
+          ctx.fill();
+        }
+        function circle(ctx, x, y, r, color) {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, TAU);
+          ctx.fill();
+        }
+        function ellipseRect(ctx, x, y, w, h, color) {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, TAU);
+          ctx.fill();
+        }
+
+        /* ---------- procedural sprites ---------- */
+        function makeRadial(
+          w,
+          h,
+          cx,
+          cy,
+          rx,
+          ry,
+          color,
+          power = 2,
+          normalize = false,
+        ) {
+          let max = 1;
+          const f = (i, j) =>
+            Math.pow(
+              clamp(1 - Math.hypot((i + 0.5 - cx) / rx, (j + 0.5 - cy) / ry)),
+              power,
+            );
+          if (normalize) {
+            max = 0;
+            for (let j = 0; j < h; j++)
+              for (let i = 0; i < w; i++) max = Math.max(max, f(i, j));
+            max = max || 1;
+          }
+          return pixels(w, h, (i, j, p) => {
+            const v = f(i, j) / max;
+            p[0] = (v * color[0]) | 0;
+            p[1] = (v * color[1]) | 0;
+            p[2] = (v * color[2]) | 0;
+          });
+        }
+        const glowSurf = (rx, ry, color, power = 2) =>
+          makeRadial(rx * 2, ry * 2, rx, ry, rx, ry, color, power);
+        class Glow {
+          constructor(s) {
+            this.s = s;
+            this.w = s.width;
+            this.h = s.height;
+          }
+          add(ctx, x, y, k) {
+            if (k < 0.02) return;
+            const lvl = Math.trunc(clamp(k) * 24 + 0.5);
+            if (lvl <= 0) return;
+            addBlit(
+              ctx,
+              this.s,
+              Math.trunc(x - this.w / 2),
+              Math.trunc(y - this.h / 2),
+              Math.trunc((255 * lvl) / 24) / 255,
+            );
+          }
+        }
+        const bankCache = new Map();
+        function spark(name, r, lvl) {
+          const key = name + r + "_" + lvl;
+          let s = bankCache.get(key);
+          if (!s) {
+            s = makeRadial(
+              2 * r,
+              2 * r,
+              r,
+              r,
+              r,
+              r,
+              SPARK_COLORS[name].map((v) => Math.trunc((v * lvl) / 15)),
+              2,
+              true,
+            );
+            bankCache.set(key, s);
+          }
+          return s;
+        }
+        function drawSpark(ctx, name, size, lvl, x, y) {
+          const s = spark(name, size, lvl),
+            r = s.width >> 1;
+          addBlit(ctx, s, Math.trunc(x) - r, Math.trunc(y) - r);
+        }
+        const makePuff = (size) =>
+          pixels(size, size, (i, j, p) => {
+            const h = size / 2;
+            p[0] = 214;
+            p[1] = 214;
+            p[2] = 228;
+            p[3] =
+              (Math.pow(
+                clamp(1 - Math.hypot((i + 0.5 - h) / h, (j + 0.5 - h) / h)),
+                1.4,
+              ) *
+                255) |
+              0;
+          });
+        function makeBeam(w = 520, h = 720) {
+          return pixels(w, h, (i, j, p) => {
+            const y = j / h,
+              hw = 40 + 210 * y,
+              x = i - w / 2 + 0.5;
+            const f =
+              Math.exp(-Math.pow(x / hw, 2) * 2.6) *
+              (0.25 + 0.75 * Math.pow(y, 0.8)) *
+              clamp(1 - Math.pow(y, 5));
+            p[0] = (f * 255 * 0.55) | 0;
+            p[1] = (f * 226 * 0.55) | 0;
+            p[2] = (f * 160 * 0.55) | 0;
+          });
+        }
+        function buildBackground() {
+          const arr = new Float32Array(W * H * 3),
+            top = [5, 8, 26],
+            mid = [13, 21, 60],
+            bot = [3, 5, 15],
+            glow = [14, 26, 66];
+          for (let y = 0; y < H; y++) {
+            const t = y / (H - 1),
+              k1 = clamp(t / 0.55),
+              k2 = clamp((t - 0.55) / 0.45);
+            for (let x = 0; x < W; x++) {
+              const g = Math.pow(
+                clamp(1 - Math.hypot((x - 400) / 430, (y - 590) / 600)),
+                1.8,
+              );
+              for (let c = 0; c < 3; c++)
+                arr[(y * W + x) * 3 + c] =
+                  (t < 0.55
+                    ? top[c] * (1 - k1) + mid[c] * k1
+                    : mid[c] * (1 - k2) + bot[c] * k2) +
+                  g * glow[c];
+            }
+          }
+          const plus = (x, y, r, g, b) => {
+            const o = (y * W + x) * 3;
+            arr[o] += r;
+            arr[o + 1] += g;
+            arr[o + 2] += b;
+          };
+          for (const [x, y, b, cross] of STARS) {
+            plus(x, y, b * 0.9, b * 0.95, b);
+            if (cross)
+              for (const [dx, dy] of [
+                [1, 0],
+                [-1, 0],
+                [0, 1],
+                [0, -1],
+              ])
+                plus(x + dx, y + dy, b * 0.3, b * 0.3, b * 0.3);
+          }
+          return pixels(W, H, (x, y, p) => {
+            for (let c = 0; c < 3; c++)
+              p[c] = clamp(arr[(y * W + x) * 3 + c], 0, 255) | 0;
+          });
+        }
+        const buildVignette = () =>
+          pixels(W / 2, H / 2, (i, j, p) => {
+            const w = W / 2,
+              h = H / 2,
+              x = (i + 0.5 - w / 2) / (w / 2),
+              y = (j + 0.5 - h / 2) / (h / 2);
+            const v =
+              ((1 -
+                0.62 *
+                  Math.pow(
+                    clamp(Math.sqrt(x * x * 0.85 + y * y * 0.85) / 1.15),
+                    2.2,
+                  )) *
+                255) |
+              0;
+            p[0] = p[1] = p[2] = v;
+          });
+
+        /* ---------- the cake (drawn at 2x, scaled down) ---------- */
+        function buildCake(candlePos) {
+          const K = 2,
+            [S, g] = surface(CW * K, CH * K);
+          let ri = 0;
+          const rnd = (a, b) => a + (b - a) * CAKE_RND[ri++];
+          const cx = 280,
+            P = (v) => Math.round(v * K);
+          function ell(x, y, rx, ry, col, width = 0) {
+            const w = Math.max(2, P(rx * 2)),
+              h = Math.max(2, P(ry * 2)),
+              l = P(x) - Math.floor(w / 2),
+              t = P(y) - Math.floor(h / 2);
+            if (!width) {
+              ellipseRect(g, l, t, w, h, rgb(col));
+              return;
+            }
+            const lw = P(width);
+            g.strokeStyle = rgb(col);
+            g.lineWidth = lw;
+            g.beginPath();
+            g.ellipse(
+              l + w / 2,
+              t + h / 2,
+              (w - lw) / 2,
+              (h - lw) / 2,
+              0,
+              0,
+              TAU,
+            );
+            g.stroke();
+          }
+          const vline = (X, a, b, col) => {
+            g.fillStyle = rgb(col);
+            g.fillRect(X, a, 1, b - a + 1);
+          };
+          function slices(x, rx, ya, yb, ry, color, k = 1) {
+            for (let X = P(x - rx); X < P(x + rx); X++) {
+              const nx = (X + 0.5 - x * K) / (rx * K);
+              if (Math.abs(nx) >= 1) continue;
+              const e = Math.sqrt(1 - nx * nx) * ry;
+              vline(X, P(ya + e), P(yb + e), scaleCol(color, shade(nx) * k));
+            }
+          }
+          function pearl(x, y, r, k = 1) {
+            ell(x, y + 0.5, r, r, scaleCol([140, 108, 52], k));
+            ell(x, y, r * 0.92, r * 0.92, scaleCol([238, 212, 152], k));
+            ell(x - r * 0.28, y - r * 0.3, r * 0.34, r * 0.28, [255, 251, 238]);
+          }
+          function rosette(x, y, r, k) {
+            ell(x, y + 0.7, r, r * 0.85, scaleCol([190, 172, 140], k));
+            ell(x, y, r * 0.96, r * 0.86, scaleCol([253, 249, 238], k));
+            const l = P(x - r * 0.6),
+              t = P(y - r * 0.5),
+              w = P(r * 1.2),
+              h = P(r * 1),
+              lw = P(0.9);
+            g.strokeStyle = rgb(scaleCol([205, 188, 156], k));
+            g.lineWidth = lw;
+            g.beginPath();
+            g.ellipse(
+              l + w / 2,
+              t + h / 2,
+              (w - lw) / 2,
+              (h - lw) / 2,
+              0,
+              -4.4,
+              -0.4,
+            );
+            g.stroke();
+            ell(x - r * 0.25, y - r * 0.3, r * 0.26, r * 0.2, [255, 255, 252]);
+          }
+          function drips(x, rx, yt, ry, lo, hi, color) {
+            let xx = x - rx + 14;
+            while (xx < x + rx - 12) {
+              const nx = (xx - x) / rx,
+                e = Math.sqrt(Math.max(0, 1 - nx * nx)) * ry,
+                L = rnd(lo, hi),
+                wd = rnd(10, 15),
+                ye = yt + e;
+              const col = rgb(scaleCol(color, shade(nx) * 0.98));
+              g.fillStyle = col;
+              g.fillRect(P(xx - wd / 2), P(ye - 2), P(wd), P(L + 2));
+              circle(g, P(xx), P(ye + L), P(wd / 2), col);
+              g.strokeStyle = rgb(scaleCol([255, 255, 250], shade(nx)));
+              g.lineWidth = P(1.2);
+              g.beginPath();
+              g.moveTo(P(xx - wd * 0.18), P(ye + 2));
+              g.lineTo(P(xx - wd * 0.18), P(ye + L - 1));
+              g.stroke();
+              xx += rnd(17, 26);
+            }
+          }
+          function flakes(x, rx, ya, yb, ry, n, gold) {
+            for (let i = 0; i < n; i++) {
+              const nx = rnd(-0.88, 0.88),
+                e = Math.sqrt(1 - nx * nx) * ry,
+                px = x + rx * nx,
+                py = rnd(ya, yb) + e,
+                r = rnd(1.6, 3.4),
+                pts = [];
+              for (let j = 0; j < 6; j++) {
+                const a = (TAU * j) / 6,
+                  qx = P(px + Math.cos(a) * r * rnd(0.5, 1.2)),
+                  qy = P(py + Math.sin(a) * r * rnd(0.5, 1.2));
+                pts.push([qx, qy]);
+              }
+              polygon(g, pts, rgb(scaleCol(gold, shade(nx) * rnd(0.85, 1.1))));
+            }
+          }
+          const CREAM = [238, 226, 200],
+            FROST = [253, 249, 238],
+            NAVY = [16, 26, 70],
+            GL = [214, 178, 96],
+            GLH = [248, 226, 158],
+            rad = (a) => (a * Math.PI) / 180;
+          // plate / stand
+          ell(cx, 466, 270, 45, [84, 62, 26]);
+          ell(cx, 456, 270, 45, [228, 196, 128]);
+          ell(cx, 456, 254, 40, [206, 172, 98]);
+          ell(cx, 454, 238, 36, [240, 220, 172]);
+          ell(cx, 456, 270, 45, [255, 236, 178], 1.5);
+          g.drawImage(
+            pixels(CW * K, CH * K, (i, j, p) => {
+              p[0] = p[1] = p[2] = 0;
+              p[3] =
+                (Math.pow(
+                  clamp(
+                    1 -
+                      Math.hypot(
+                        (i + 0.5 - P(cx)) / P(214),
+                        (j + 0.5 - P(454)) / P(46),
+                      ),
+                  ),
+                  0.55,
+                ) *
+                  150) |
+                0;
+            }),
+            0,
+            0,
+          );
+          // bottom tier
+          const bx = 190,
+            bry = 38,
+            byt = 336,
+            byb = 446;
+          slices(cx, bx, byt, byb, bry, CREAM);
+          slices(cx, bx, byb - 60, byb - 24, bry, NAVY);
+          slices(cx, bx, byb - 52, byb - 50, bry, [44, 60, 128]);
+          slices(cx, bx, byb - 62, byb - 59, bry, GL);
+          slices(cx, bx, byb - 25, byb - 22, bry, GL);
+          slices(cx, bx, byb - 62, byb - 61, bry, GLH);
+          for (let a = -78; a < 79; a += 7.5) {
+            const px = cx + bx * Math.sin(rad(a)),
+              py = byb - 42 + Math.cos(rad(a)) * bry,
+              s = shade(Math.sin(rad(a)));
+            circle(g, P(px), P(py), P(2.2), rgb(scaleCol(GLH, s)));
+            circle(
+              g,
+              P(px - 0.5),
+              P(py - 0.6),
+              P(0.8),
+              rgb(scaleCol([255, 250, 225], s)),
+            );
+          }
+          flakes(cx, bx, byb - 20, byb - 9, bry, 12, GL);
+          for (let i = 0; -86 + i * 4.8 < 87; i++) {
+            const a = rad(-86 + i * 4.8);
+            pearl(
+              cx + bx * Math.sin(a),
+              byb + Math.cos(a) * bry - 3.5,
+              3.3,
+              shade(Math.sin(a)),
+            );
+          }
+          drips(cx, bx, byt, bry, 12, 36, FROST);
+          ell(cx, byt, bx, bry, scaleCol(FROST, 0.93));
+          ell(cx, byt + 0.8, bx - 4, bry - 1.8, FROST);
+          ell(cx - 14, byt - 1, bx * 0.78, bry * 0.55, [255, 253, 246]);
+          ell(cx, byt, bx, bry, [255, 255, 250], 1);
+          const ring = (front) => {
+            for (let a = 0; a < 360; a += 9) {
+              const sx = Math.cos(rad(a)),
+                sy = Math.sin(rad(a));
+              if (sy >= 0 !== front) continue;
+              rosette(cx + 162 * sx, byt + 32 * sy, 6.2, shade(sx));
+            }
+          };
+          ring(false);
+          // top tier
+          const tx = 125,
+            tr = 25,
+            tyt = 241,
+            tyb = 336;
+          slices(cx, tx, tyt, tyb, tr, [242, 231, 208]);
+          flakes(cx, tx, tyt + 62, tyb - 12, tr, 16, GL);
+          const pts = [];
+          for (let i = 0; i < 7; i++) {
+            const a = rad(-70 + (140 * i) / 6);
+            pts.push([
+              cx + tx * Math.sin(a),
+              tyt + 44 + Math.cos(a) * tr,
+              Math.sin(a),
+            ]);
+          }
+          for (let i = 0; i < 6; i++) {
+            const [x1, y1, n1] = pts[i],
+              [x2, y2, n2] = pts[i + 1];
+            for (let j = 1; j < 6; j++) {
+              const u = j / 6;
+              pearl(
+                lerp(x1, x2, u),
+                lerp(y1, y2, u) + 13 * Math.sin(Math.PI * u),
+                2.1,
+                shade(lerp(n1, n2, u)),
+              );
+            }
+          }
+          for (const [x, y, n] of pts) pearl(x, y, 3.2, shade(n));
+          for (let a = -86; a < 87; a += 6)
+            pearl(
+              cx + tx * Math.sin(rad(a)),
+              tyb + Math.cos(rad(a)) * tr - 3.3,
+              3,
+              shade(Math.sin(rad(a))),
+            );
+          drips(cx, tx, tyt, tr, 10, 30, FROST);
+          ell(cx, tyt, tx, tr, scaleCol(FROST, 0.93));
+          ell(cx, tyt + 0.8, tx - 4, tr - 1.6, FROST);
+          ell(cx - 12, tyt - 1, tx * 0.74, tr * 0.55, [255, 253, 246]);
+          ell(cx, tyt, tx, tr, [255, 255, 250], 1);
+          for (let a = 0; a < 360; a += 9)
+            pearl(
+              cx + 112 * Math.cos(rad(a)),
+              tyt + 22 * Math.sin(rad(a)),
+              3,
+              0.95,
+            );
+          for (let i = 0; i < 26; i++) {
+            const a = rnd(0, TAU),
+              r = Math.sqrt(rnd(0, 1)) * 0.8;
+            circle(
+              g,
+              P(cx + tx * r * Math.cos(a)),
+              P(tyt + tr * r * Math.sin(a)),
+              Math.max(1, P(rnd(0.5, 1.1))),
+              "rgb(230,196,112)",
+            );
+          }
+          for (const [x, y] of candlePos)
+            ellipseRect(
+              g,
+              P(x - 12),
+              P(y - 5),
+              P(24),
+              P(10),
+              rgb([120, 95, 50], 110),
+            );
+          ring(true);
+          return smoothScale(S, CW, CH);
+        }
+        function makeCandle(kind) {
+          const K = 3,
+            cw = 9,
+            ch = 58,
+            SW = 18,
+            SH = 72,
+            ox = 9,
+            by = 65,
+            [S, g] = surface(SW * K, SH * K),
+            P = (v) => Math.round(v * K);
+          const body = [
+              [250, 243, 226],
+              [234, 208, 144],
+              [24, 34, 84],
+            ][kind],
+            st = [
+              [214, 178, 96],
+              [252, 244, 226],
+              [214, 178, 96],
+            ][kind];
+          const oval = (x, y, w, h, c) =>
+            ellipseRect(g, P(x), P(y), P(w), P(h), rgb(c));
+          for (let X = P(ox - cw / 2); X < P(ox + cw / 2); X++) {
+            const nx = (X + 0.5 - ox * K) / ((cw / 2) * K);
+            g.fillStyle = rgb(scaleCol(body, shade(nx)));
+            g.fillRect(X, P(by - ch), 1, P(by) - P(by - ch) + 1);
+          }
+          oval(ox - cw / 2, by - 1.6, cw, 3.2, scaleCol(body, 0.7));
+          for (let yy = -6; yy < ch; yy += 9) {
+            const y0 = by - ch + yy;
+            for (let X = P(ox - cw / 2); X < P(ox + cw / 2); X++) {
+              const nx = (X + 0.5 - ox * K) / ((cw / 2) * K),
+                yl = y0 + (nx + 1) * 0.5 * 4.5;
+              if (by - ch + 1 <= yl && yl <= by - 1) {
+                g.fillStyle = rgb(scaleCol(st, shade(nx)));
+                g.fillRect(X, P(yl), 1, P(1.1) + 1);
+              }
+            }
+          }
+          oval(ox - cw / 2, by - ch - 1.6, cw, 3.2, scaleCol(body, 1.08));
+          oval(ox - 2.4, by - ch - 0.7, 4.8, 1.4, scaleCol(body, 0.55));
+          g.strokeStyle = "rgb(36,28,26)";
+          g.lineWidth = P(1.2);
+          g.beginPath();
+          g.moveTo(P(ox), P(by - ch));
+          g.lineTo(P(ox + 0.4), P(by - ch - 4.5));
+          g.stroke();
+          return smoothScale(S, SW, SH);
+        }
+
+        /* ---------- text ---------- */
+        const FAMILY =
+          'Georgia,"Palatino Linotype",Palatino,Gelasio,Garamond,"Book Antiqua","Times New Roman","DejaVu Serif",serif';
+        const makeFont = (size, bold = false, italic = false) => ({
+          size,
+          css: `${italic ? "italic " : ""}${bold ? "bold " : ""}${size}px ${FAMILY}`,
+        });
+        const measureCtx = surface(1, 1)[1];
+        function metrics(font) {
+          measureCtx.font = font.css;
+          const m = measureCtx.measureText("Mg");
+          const asc = Math.ceil(m.fontBoundingBoxAscent || font.size * 0.92),
+            desc = Math.ceil(m.fontBoundingBoxDescent || font.size * 0.23);
+          return { asc, h: asc + desc };
+        }
+        const textWidth = (font, s) => {
+          measureCtx.font = font.css;
+          return measureCtx.measureText(s).width;
+        };
+        const PAD = 14,
+          VPAD = 10; // room for italic overhang and the dot on İ
+        function renderSpaced(font, text, color, spacing) {
+          const { asc, h } = metrics(font),
+            chars = [...text],
+            widths = chars.map((c) => textWidth(font, c));
+          const total = spacing
+            ? widths.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1)
+            : textWidth(font, text);
+          const [c, g] = surface(
+            Math.max(1, Math.ceil(total)) + PAD * 2,
+            h + VPAD * 2,
+          );
+          g.font = font.css;
+          g.fillStyle = rgb(color);
+          g.textBaseline = "alphabetic";
+          if (!spacing) g.fillText(text, PAD, asc + VPAD);
+          else {
+            let x = PAD;
+            chars.forEach((ch, i) => {
+              g.fillText(ch, x, asc + VPAD);
+              x += widths[i] + spacing;
+            });
+          }
+          return c;
+        }
+        function goldGradient(surf) {
+          const [c, g] = surface(surf.width, surf.height);
+          g.drawImage(surf, 0, 0);
+          const gr = g.createLinearGradient(0, VPAD, 0, surf.height - VPAD);
+          gr.addColorStop(0, "rgb(255,246,214)");
+          gr.addColorStop(0.5, "rgb(238,203,122)");
+          gr.addColorStop(1, "rgb(176,134,56)");
+          g.globalCompositeOperation = "source-in";
+          g.fillStyle = gr;
+          g.fillRect(0, 0, c.width, c.height);
+          return c;
+        }
+        function blitCentered(ctx, s, cx, cy, a, scale = 1) {
+          if (a <= 0.01) return;
+          const w = s.width * scale,
+            h = s.height * scale;
+          ctx.globalAlpha = clamp(a);
+          ctx.drawImage(
+            s,
+            Math.trunc(cx) - w / 2,
+            Math.trunc(cy) - h / 2,
+            w,
+            h,
+          );
+          ctx.globalAlpha = 1;
+        }
+        class LetterLine {
+          constructor(text, font, spacing) {
+            this.letters = [];
+            let x = 0;
+            for (const ch of text) {
+              const w = textWidth(font, ch);
+              this.letters.push({
+                s:
+                  ch === " "
+                    ? null
+                    : goldGradient(renderSpaced(font, ch, [255, 255, 255], 0)),
+                x,
+                w,
+              });
+              x += w + spacing;
+            }
+            this.width = x - spacing;
+          }
+          draw(
+            ctx,
+            cx,
+            cy,
+            t,
+            { alpha = 1, waveT = null, stagger = 0.07 } = {},
+          ) {
+            const x0 = cx - this.width / 2;
+            this.letters.forEach(({ s, x, w }, i) => {
+              if (!s) return;
+              const lt = (t - i * stagger) / 0.8;
+              if (lt <= 0) return;
+              const e = easeOutCubic(lt),
+                a = clamp(lt * 1.8) * alpha;
+              if (a <= 0.01) return;
+              let yo = (1 - e) * 60;
+              if (waveT !== null) yo += Math.sin(waveT * 2 + i * 0.55) * 3;
+              blitCentered(
+                ctx,
+                s,
+                x0 + x + w / 2,
+                cy + yo,
+                a,
+                lt < 1 ? lerp(1.5, 1, easeOutBack(lt)) : 1,
+              );
+            });
+          }
+        }
+
+        function fitLine(text, size, spacing, max = 730) {
+          let l = new LetterLine(text, makeFont(size, true), spacing);
+          while (l.width > max && size > 30) {
+            size -= 2;
+            l = new LetterLine(text, makeFont(size, true), spacing);
+          }
+          return l;
+        }
+
+        /* ---------- the name written in fireworks ---------- */
+        const NAME = "ELİF",
+          NAME_Y = 235,
+          NAME_START = 1.2,
+          NAME_PERIOD = 10;
+        class NameFirework {
+          constructor() {
+            const w = 800,
+              h = 300,
+              [, g] = surface(w, h),
+              size = 210,
+              gap = 18,
+              font = makeFont(size, true);
+            const widths = [...NAME].map((c) => textWidth(font, c)),
+              total =
+                widths.reduce((a, b) => a + b, 0) + gap * (NAME.length - 1),
+              k = Math.min(1, 660 / total);
+            g.translate(w / 2, 0);
+            g.scale(k, 1);
+            g.font = font.css;
+            g.fillStyle = "#fff";
+            let x = -total / 2;
+            [...NAME].forEach((c, i) => {
+              g.fillText(c, x, 235);
+              x += widths[i] + gap;
+            });
+            const d = g.getImageData(0, 0, w, h).data,
+              pts = [];
+            let top = h,
+              bot = 0;
+            for (let y = 3; y < h; y += 7)
+              for (let px = 3; px < w; px += 7)
+                if (d[(y * w + px) * 4 + 3] > 140) {
+                  pts.push([px, y]);
+                  top = Math.min(top, y);
+                  bot = Math.max(bot, y);
+                }
+            const mid = (top + bot) / 2;
+            this.p = pts.map(([px, y]) => ({
+              x: px + uni(-1.2, 1.2),
+              y: NAME_Y + y - mid + uni(-1.2, 1.2),
+              ph: uni(0, TAU),
+              tw: uni(5, 11),
+              delay: uni(0, 0.18),
+              fall: uni(40, 150),
+              drift: uni(-45, 45),
+              col:
+                Math.random() < 0.72
+                  ? "gold"
+                  : Math.random() < 0.6
+                    ? "champ"
+                    : "rose",
+            }));
+          }
+          // seconds inside the current cycle (negative before the first rocket)
+          phase(ts) {
+            const c = ts - NAME_START;
+            return c < 0 ? c : c % NAME_PERIOD;
+          }
+          draw(ctx, ts, glow) {
+            const q = this.phase(ts),
+              RISE = 0.9;
+            if (q < 0 || q > 8.2) return;
+            if (q < RISE) {
+              // rocket with a trail
+              for (let i = 0; i < 14; i++) {
+                const u = q - i * 0.022;
+                if (u < 0) break;
+                drawSpark(
+                  ctx,
+                  i ? "gold" : "white",
+                  i < 4 ? 4 : 2,
+                  Math.max(1, 15 - i),
+                  400 + Math.sin(u * 22) * 1.5,
+                  lerp(800, NAME_Y, easeOutCubic(u / RISE)),
+                );
+              }
+              return;
+            }
+            const b = q - RISE;
+            glow.add(
+              ctx,
+              400,
+              NAME_Y,
+              0.55 * (1 - smooth(b / 0.9)) +
+                0.16 * smooth(b / 0.6) * (1 - smooth((b - 4.6) / 1.2)),
+            );
+            for (const p of this.p) {
+              const u = b - p.delay;
+              if (u <= 0) continue;
+              const at = (v) => {
+                const e = easeOutBack(v / 1.05, 1.1);
+                return [lerp(400, p.x, e), lerp(NAME_Y, p.y, e)];
+              };
+              let [x, y] = at(u);
+              const f = clamp((b - 4.9 - p.delay * 3) / 1.8);
+              x += p.drift * f;
+              y += p.fall * f * f + Math.sin(ts * 2 + p.ph) * 0.8;
+              const fade = 1 - smooth(f),
+                tw = 0.78 + 0.22 * Math.sin(ts * p.tw + p.ph),
+                l = Math.trunc(15 * fade * tw);
+              if (l <= 0) continue;
+              if (u < 0.8) {
+                const [tx, ty] = at(Math.max(0, u - 0.07));
+                drawSpark(ctx, p.col, 3, Math.max(1, l - 7), tx, ty);
+              }
+              drawSpark(ctx, p.col, 5, l, x, y);
+              if (Math.sin(ts * p.tw * 0.7 + p.ph * 3) > 0.8)
+                drawSpark(ctx, "white", 3, l, x, y);
+            }
+          }
+        }
+
+        /* ---------- particle systems ---------- */
+        class Motes {
+          constructor(n) {
+            this.a = Array.from({ length: n }, () => ({
+              x: uni(0, W),
+              y: uni(0, H),
+              vx: uni(-8, 8),
+              vy: uni(-24, -6),
+              ph: uni(0, 6.283),
+              tw: uni(0.8, 2.4),
+              sz: pick([2, 2, 3, 3, 4]),
+            }));
+          }
+          update(dt, t, wind) {
+            for (const m of this.a) {
+              m.x =
+                (((m.x +
+                  (m.vx + Math.sin(t * 0.6 + m.ph) * 10 + wind * 60) * dt) %
+                  W) +
+                  W) %
+                W;
+              m.y = (((m.y + m.vy * dt) % H) + H) % H;
+            }
+          }
+          draw(ctx, t, k) {
+            for (const m of this.a) {
+              const l = Math.trunc(
+                (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * m.tw + m.ph))) *
+                  k *
+                  13,
+              );
+              if (l > 0) drawSpark(ctx, "gold", m.sz, l, m.x, m.y);
+            }
+          }
+        }
+        class Sparks {
+          constructor() {
+            this.a = [];
+          }
+          add(x, y, vx, vy, life, drag, grav, size, col) {
+            this.a.push({ x, y, vx, vy, age: 0, life, drag, grav, size, col });
+          }
+          update(dt) {
+            for (const s of this.a) {
+              const d = Math.exp(-s.drag * dt);
+              s.vx *= d;
+              s.vy = s.vy * d + s.grav * dt;
+              s.x += s.vx * dt;
+              s.y += s.vy * dt;
+              s.age += dt;
+            }
+            filterInPlace(this.a, (s) => s.age < s.life);
+          }
+          draw(ctx, scale = 1) {
+            for (const s of this.a) {
+              const l = Math.trunc(
+                Math.pow(clamp(1 - s.age / s.life), 0.6) * 15,
+              );
+              if (l > 0)
+                drawSpark(
+                  ctx,
+                  COL_NAMES[s.col],
+                  s.size,
+                  l,
+                  s.x * scale,
+                  s.y * scale,
+                );
+            }
+          }
+        }
+        class Gather {
+          constructor() {
+            this.a = [];
+          }
+          spawn(n, center, rmin, rmax, targets) {
+            if (n <= 0 || !targets.length) return;
+            for (let i = 0; i < n; i++) {
+              const ang = uni(0, TAU),
+                r = uni(rmin, rmax),
+                tg = pick(targets),
+                sp = uni(40, 120);
+              this.a.push({
+                x: center[0] + Math.cos(ang) * r,
+                y: center[1] + Math.sin(ang) * r * 0.75,
+                vx: -Math.sin(ang) * sp,
+                vy: Math.cos(ang) * sp,
+                tx: tg[0],
+                ty: tg[1],
+                age: 0,
+                life: uni(1.6, 2.6),
+                sz: pick([2, 3, 3, 4]),
+              });
+            }
+          }
+          update(dt) {
+            const damp = Math.exp(-1.7 * dt);
+            for (const p of this.a) {
+              const dx = p.tx - p.x,
+                dy = p.ty - p.y;
+              p.vx = (p.vx + dx * 3.2 * dt) * damp;
+              p.vy = (p.vy + dy * 3.2 * dt) * damp;
+              p.x += p.vx * dt;
+              p.y += p.vy * dt;
+              p.age += dt;
+              p.dist = Math.hypot(dx, dy);
+            }
+            filterInPlace(this.a, (p) => p.age < p.life && p.dist > 5);
+          }
+          draw(ctx) {
+            for (const p of this.a) {
+              const l = Math.trunc(
+                clamp(p.age / 0.3) * clamp((p.life - p.age) / 0.5) * 15,
+              );
+              if (l > 0) drawSpark(ctx, "gold", p.sz, l, p.x, p.y);
+            }
+          }
+        }
+        class WindFX {
+          constructor() {
+            this.a = [];
+          }
+          update(dt, wind) {
+            if (wind > 0.04) {
+              const n = poisson(wind * 95 * dt);
+              for (let i = 0; i < n; i++) {
+                const x = 400 + normal(0, 150),
+                  y = uni(1000, 1170),
+                  tx = 400 + uni(-80, 80),
+                  ty = uni(535, 585),
+                  d = Math.hypot(tx - x, ty - y),
+                  sp = uni(520, 820);
+                this.a.push({
+                  x,
+                  y,
+                  vx: ((tx - x) / d) * sp,
+                  vy: ((ty - y) / d) * sp,
+                  tx,
+                  ty,
+                  age: 0,
+                });
+              }
+            }
+            for (const p of this.a) {
+              p.x += p.vx * dt;
+              p.y += p.vy * dt;
+              p.age += dt;
+              p.dist = Math.hypot(p.tx - p.x, p.ty - p.y);
+              if (p.dist < 170) {
+                p.vx += (1 - p.dist / 170) * 1300 * dt;
+                p.vy *= 1 - 2 * dt;
+              }
+            }
+            filterInPlace(this.a, (p) => p.dist > 24 && p.age < 2.2);
+          }
+          draw(ctx, wind) {
+            if (wind < 0.03) return;
+            for (const p of this.a) {
+              const dist = Math.hypot(p.tx - p.x, p.ty - p.y),
+                l = Math.trunc(
+                  wind *
+                    clamp(p.age / 0.2) *
+                    (0.35 + 0.65 * clamp(dist / 450)) *
+                    12,
+                );
+              if (l <= 0) continue;
+              for (let k = 0; k < 4; k++) {
+                const q = k * 0.011;
+                drawSpark(
+                  ctx,
+                  "blue",
+                  k < 2 ? 2 : 1,
+                  Math.max(1, l - k * 2),
+                  p.x - p.vx * q,
+                  p.y - p.vy * q,
+                );
+              }
+            }
+          }
+        }
+        const SMOKE_SIZES = [4, 6, 8, 11, 15, 20, 27, 36, 48, 64];
+        class Smoke {
+          constructor() {
+            this.sprites = SMOKE_SIZES.map(makePuff);
+            this.a = [];
+          }
+          clear() {
+            this.a = [];
+          }
+          emit(x, y, n, a0, s0, life = [3, 4.6]) {
+            for (let i = 0; i < n; i++)
+              this.a.push({
+                x: x + normal(0, 0.8),
+                y: y + normal(0, 0.8),
+                age: 0,
+                life: uni(life[0], life[1]),
+                s0: s0 * uni(0.8, 1.2),
+                ph: uni(0, 6.283),
+                a0,
+              });
+          }
+          update(dt, wind) {
+            for (const p of this.a) {
+              const an = p.age / p.life;
+              const curl =
+                Math.sin(p.age * 2.2 + p.ph + p.y * 0.017) * (5 + 36 * an) +
+                Math.sin(p.age * 4.3 + p.ph * 1.7) * (2 + 9 * an);
+              p.x += (curl + wind * 170 * (0.4 + an)) * dt;
+              p.y += -(58 - 30 * an) * dt;
+              p.age += dt;
+            }
+            filterInPlace(this.a, (p) => p.age < p.life);
+          }
+          draw(ctx) {
+            for (const p of this.a) {
+              const an = p.age / p.life,
+                size = p.s0 * (1 + 5 * an);
+              let i = SMOKE_SIZES.findIndex((s) => s >= size);
+              if (i < 0) i = SMOKE_SIZES.length - 1;
+              const a8 = Math.trunc(
+                p.a0 * Math.pow(1 - an, 1.5) * clamp(p.age / 0.3) * 255,
+              );
+              if (a8 <= 1) continue;
+              const s = this.sprites[i];
+              ctx.globalAlpha = a8 / 255;
+              ctx.drawImage(
+                s,
+                Math.trunc(p.x - s.width / 2),
+                Math.trunc(p.y - s.height / 2),
+              );
+            }
+            ctx.globalAlpha = 1;
+          }
+        }
+        const CONF_PAL = [
+          [238, 206, 128],
+          [214, 176, 96],
+          [252, 240, 214],
+          [190, 150, 70],
+          [246, 222, 170],
+          [255, 255, 250],
+          [205, 160, 110],
+          [226, 190, 150],
+        ];
+        class Confetti {
+          constructor() {
+            this.a = [];
+          }
+          spawn(n, ylo, yhi) {
+            for (let i = 0; i < n; i++)
+              this.a.push({
+                x: uni(-20, W + 20),
+                y: uni(ylo, yhi),
+                vy: uni(70, 170),
+                ph: uni(0, 6.283),
+                ang: uni(0, 6.283),
+                spin: uni(-4, 4),
+                flip: uni(0, 6.283),
+                fsp: uni(3, 9),
+                w: uni(5, 10),
+                h: uni(9, 17),
+                col: pick(CONF_PAL),
+              });
+          }
+          update(dt, t, wind = 0) {
+            for (const c of this.a) {
+              c.y += c.vy * dt;
+              c.x += (Math.sin(t * 1.6 + c.ph) * 32 + wind * 40) * dt;
+              c.ang += c.spin * dt;
+              c.flip += c.fsp * dt;
+            }
+            filterInPlace(this.a, (c) => c.y < H + 30);
+          }
+          draw(ctx) {
+            for (const c of this.a) {
+              if (c.y < -20) continue;
+              const fw = Math.abs(Math.cos(c.flip)),
+                hw = c.w * 0.5 * fw,
+                hh = c.h * 0.5,
+                cs = Math.cos(c.ang),
+                sn = Math.sin(c.ang);
+              polygon(
+                ctx,
+                [
+                  [-hw, -hh],
+                  [hw, -hh],
+                  [hw, hh],
+                  [-hw, hh],
+                ].map(([x, y]) => [
+                  c.x + x * cs - y * sn,
+                  c.y + x * sn + y * cs,
+                ]),
+                rgb(c.col.map((v) => Math.trunc(v * (0.55 + 0.45 * fw)))),
+              );
+            }
+          }
+        }
+        class Fireworks {
+          constructor() {
+            [this.layer, this.lx] = surface(W / 2, 320);
+            this.reset();
+          }
+          reset() {
+            this.sparks = new Sparks();
+            this.rockets = [];
+            this.flashes = [];
+            this.timer = 0.3;
+            this.cool = 0;
+            this.dt = 1 / 60;
+            fillMode(this.lx, "source-over", "#000");
+          }
+          launch() {
+            this.rockets.push({
+              x: uni(120, 680),
+              y: 800,
+              vy: -uni(560, 680),
+              ty: uni(140, 420),
+              kind: pick(["peony", "ring", "willow", "peony"]),
+              col: pick(["gold", "champ", "white", "rose", "blue", "gold"]),
+            });
+          }
+          explode(x, y, r) {
+            let { kind, col } = r,
+              n,
+              drag,
+              grav,
+              life,
+              vel;
+            if (kind === "peony") {
+              n = 110;
+              drag = 1.5;
+              grav = 75;
+              life = () => uni(1.4, 2.1);
+              vel = () => {
+                const a = uni(0, TAU),
+                  s = 300 * Math.sqrt(uni(0.05, 1));
+                return [Math.cos(a) * s, Math.sin(a) * s];
+              };
+            } else if (kind === "ring") {
+              n = 84;
+              drag = 1.4;
+              grav = 55;
+              life = () => uni(1.6, 2.2);
+              const sq = uni(0.35, 1),
+                rot = uni(0, Math.PI);
+              vel = (i) => {
+                const a = (TAU * i) / n,
+                  vx = Math.cos(a) * 250,
+                  vy = Math.sin(a) * 250 * sq;
+                return [
+                  vx * Math.cos(rot) - vy * Math.sin(rot),
+                  vx * Math.sin(rot) + vy * Math.cos(rot),
+                ];
+              };
+            } else {
+              n = 100;
+              drag = 2;
+              grav = 120;
+              life = () => uni(2.2, 3.2);
+              vel = () => {
+                const a = uni(0, TAU),
+                  s = uni(90, 250);
+                return [Math.cos(a) * s, Math.sin(a) * s];
+              };
+              col = Math.random() < 0.6 ? "gold" : "champ";
+            }
+            const main = COL_NAMES.indexOf(col),
+              white = COL_NAMES.indexOf("white");
+            for (let i = 0; i < n; i++) {
+              const [vx, vy] = vel(i);
+              this.sparks.add(
+                x,
+                y,
+                vx,
+                vy,
+                life(),
+                drag,
+                grav,
+                pick([1, 2]),
+                Math.random() < 0.75 ? main : white,
+              );
+            }
+            this.flashes.push([x, y, col]);
+          }
+          update(dt, active, hold = false) {
+            this.dt = dt;
+            if (active && !hold) {
+              this.timer -= dt;
+              if (this.timer <= 0) {
+                this.launch();
+                this.timer = uni(0.5, 1.2);
+              }
+            }
+            for (const r of this.rockets.slice()) {
+              r.y += r.vy * dt;
+              r.vy *= 1 - 0.9 * dt;
+              if (r.y <= r.ty || r.vy > -110) {
+                this.explode(r.x, r.y, r);
+                this.rockets.splice(this.rockets.indexOf(r), 1);
+              }
+            }
+            this.sparks.update(dt);
+            if (active || this.rockets.length || this.sparks.a.length)
+              this.cool = 1.4;
+            else this.cool = Math.max(0, this.cool - dt);
+          }
+          draw(ctx) {
+            if (this.cool <= 0) return;
+            const g = this.lx,
+              fv = Math.trunc(255 * Math.pow(0.9, this.dt * 60));
+            fillMode(g, "multiply", `rgb(${fv},${fv},${fv})`);
+            // saturating subtract of 6 (invert, add, invert)
+            fillMode(g, "difference", "#fff");
+            fillMode(g, "lighter", "rgb(6,6,6)");
+            fillMode(g, "difference", "#fff");
+            for (const [x, y, col] of this.flashes)
+              addBlit(
+                g,
+                spark(col, 16, 11),
+                Math.trunc(x / 2) - 16,
+                Math.trunc(y / 2) - 16,
+              );
+            this.flashes = [];
+            for (const r of this.rockets)
+              if (r.y < 640)
+                addBlit(
+                  g,
+                  spark("white", 2, 15),
+                  Math.trunc(r.x / 2) - 2,
+                  Math.trunc(r.y / 2) - 2,
+                );
+            this.sparks.draw(g, 0.5);
+            ctx.globalCompositeOperation = "lighter";
+            ctx.drawImage(this.layer, 0, 0, W, 640);
+            ctx.globalCompositeOperation = "source-over";
+          }
+        }
+
+        /* ---------- candle ---------- */
+        class Candle {
+          constructor(i, lx, ly, kind, thr, order) {
+            Object.assign(this, {
+              i,
+              lx,
+              ly,
+              kind,
+              thr,
+              order,
+              reveal: 0,
+              state: "idle",
+              f: 0,
+              wait: 0,
+              outT: 0,
+              smokeAcc: 0,
+              flick: 1,
+              ph: Array.from({ length: 5 }, () => uni(0, 6.283)),
+              sx: 0,
+              sy: 0,
+              fy: 0,
+            });
+          }
+          flicker(t) {
+            const p = this.ph;
+            return (
+              0.5 * Math.sin(t * 5.1 + p[0]) +
+              0.3 * Math.sin(t * 8.3 + p[1] + 1.3 * Math.sin(t * 1.7 + p[4])) +
+              0.2 * Math.sin(t * 13.7 + p[2])
+            );
+          }
+        }
+        const shuffle = (a) => {
+          for (let i = a.length - 1; i > 0; i--) {
+            const j = randInt(i + 1);
+            [a[i], a[j]] = [a[j], a[i]];
+          }
+          return a;
+        };
+
+        /* ---------- the game ---------- */
+        class Game {
+          constructor(canvas) {
+            this.screen = canvas.getContext("2d", { alpha: false });
+            this.screen.imageSmoothingQuality = "high";
+            this.spaceDown = () => false;
+            this.buildAssets();
+            this.reset("title");
+          }
+          buildAssets() {
+            this.bg = buildBackground();
+            this.vig = buildVignette();
+            [this.lm, this.lx] = surface(W / 2, H / 2);
+            this.glCandle = new Glow(glowSurf(120, 120, [255, 196, 128], 2));
+            this.glSpot = new Glow(glowSurf(190, 250, [255, 228, 172], 1.5));
+            this.glFlame = new Glow(glowSurf(50, 50, [255, 176, 80], 2.2));
+            this.glHalo = new Glow(glowSurf(130, 130, [255, 150, 60], 2.6));
+            this.glAura = new Glow(glowSurf(320, 260, [255, 205, 120], 2));
+            this.glEmber = new Glow(glowSurf(18, 18, [255, 120, 50], 2));
+            this.glText = new Glow(glowSurf(300, 70, [255, 205, 120], 2));
+            this.goldGlow = new Glow(
+              makeRadial(W, H, 400, 570, 540, 720, [255, 190, 100], 1.6),
+            );
+            this.beam = new Glow(makeBeam());
+            [this.flameBig, this.fx] = surface(192, 224);
+            this.candlePos = Array.from({ length: N_CANDLES }, (_, k) => {
+              const a = Math.PI / 2 + (TAU * k) / N_CANDLES;
+              return [280 + 86 * Math.cos(a), 241 + 17 * Math.sin(a)];
+            });
+            this.cake = buildCake(this.candlePos);
+            this.candleSprites = [0, 1, 2].map(makeCandle);
+            // reflection
+            const rows = 150,
+              [crop, cg] = surface(CW, rows);
+            cg.translate(0, rows);
+            cg.scale(1, -1);
+            cg.drawImage(this.cake, 0, 507 - rows, CW, rows, 0, 0, CW, rows);
+            const hh = Math.trunc(rows * 0.75),
+              [refl, rg] = surface(CW, hh);
+            rg.drawImage(crop, 0, 0, CW, hh);
+            const im = rg.getImageData(0, 0, CW, hh);
+            for (let j = 0; j < hh; j++) {
+              const k = Math.pow(clamp(1 - j / hh), 1.7) * 0.3;
+              for (let i = 0; i < CW; i++) im.data[(j * CW + i) * 4 + 3] *= k;
+            }
+            rg.putImageData(im, 0, 0);
+            this.refl = refl;
+            this.smoke = new Smoke();
+            this.fw = new Fireworks();
+            this.motes = new Motes(90);
+            this.nameFw = new NameFirework();
+            this.buildTexts();
+          }
+          buildTexts() {
+            const ivory = [244, 234, 214],
+              warm = [255, 226, 160],
+              it34 = makeFont(34, false, true),
+              it28 = makeFont(28, false, true),
+              it24 = makeFont(24, false, true),
+              hint = TOUCH ? makeFont(34, false, true) : it28,
+              rp = TOUCH ? makeFont(30, false, true) : it24,
+              small = makeFont(17),
+              title = makeFont(66, true),
+              cd = makeFont(170);
+            const R = (f, s, c = ivory, sp = 0) => renderSpaced(f, s, c, sp),
+              tx = {
+                t1: R(it34, "Bugün çok özel birinin günü..."),
+                t2a: R(it34, "Kutlamadan önce..."),
+                t2b: R(it34, "Gözlerini kapat ve bir dilek tut."),
+                instr: R(
+                  hint,
+                  TOUCH
+                    ? "Dilek tutmak için basılı tut."
+                    : "Dilek tutmak için SPACE tuşunu basılı tut.",
+                ),
+                keep: R(hint, "Basılı tutmaya devam et..."),
+                release: R(hint, "Şimdi bırak.", warm),
+                almost: R(hint, "Az kaldı! Biraz daha uzun tut."),
+                short: R(hint, "Biraz daha uzun tut..."),
+                title: goldGradient(R(title, "DİLEK TUT", [255, 255, 255], 12)),
+                press_enter: R(
+                  hint,
+                  TOUCH
+                    ? "Başlamak için dokun"
+                    : "Başlamak için ENTER tuşuna bas",
+                  warm,
+                ),
+                sub_wish: R(it34, "Şimdi güzel şeyler başlasın."),
+                sub_hb: R(it34, "Her küçük dileğin sana ulaşsın."),
+                replay: R(
+                  rp,
+                  TOUCH
+                    ? "Tekrar izlemek için dokun"
+                    : "Tekrar izlemek için R tuşuna bas",
+                  warm,
+                ),
+                footer: TOUCH
+                  ? null
+                  : R(
+                      small,
+                      "R  baştan        F  tam ekran        ESC  başa dön",
+                      [200, 190, 170],
+                      1,
+                    ),
+              };
+            for (const d of "321")
+              tx["cd" + d] = goldGradient(R(cd, d, [255, 255, 255]));
+            this.tx = tx;
+            this.lnWish = fitLine("DİLEK TUTULDU.", 66, 8);
+            this.lnHappy = fitLine("İYİ Kİ DOĞDUN", 74, 6);
+            this.lnBday = fitLine("ELİF!", 112, 12);
+          }
+          reset(to = "intro") {
+            const thr = shuffle(
+                Array.from(
+                  { length: N_CANDLES },
+                  (_, i) => 0.15 + ((0.82 - 0.15) * i) / (N_CANDLES - 1),
+                ),
+              ),
+              order = shuffle([...Array(N_CANDLES).keys()]);
+            this.candles = this.candlePos.map(
+              ([x, y], i) => new Candle(i, x, y, i % 3, thr[i], order[i]),
+            );
+            this.smoke.clear();
+            this.gather = new Gather();
+            this.burst = new Sparks();
+            this.windfx = new WindFX();
+            this.conf = new Confetti();
+            this.fw.reset();
+            Object.assign(this, {
+              t: 0,
+              ts: 0,
+              amb: 1,
+              ambT: 1,
+              ambRate: 2,
+              warm: 0,
+              warmT: 0,
+              gold: 0,
+              goldT: 0,
+              goldRate: 3,
+              spot: 0,
+              spotT: 0,
+              flash: 0,
+              wind: 0,
+              aura: 0,
+              charge: 0,
+              gust: 0,
+              relT: 0,
+              pending: [],
+              chosenCount: 0,
+              blowPhase: "ready",
+              msg: "",
+              msgT: 99,
+              cakeP: 0,
+              cakeY: CAKE_Y + 720,
+              revealed: false,
+              state: "",
+            });
+            this.setState(to);
+          }
+          prepareCandles() {
+            for (const c of this.candles) {
+              c.reveal = 1;
+              if (c.state === "idle") {
+                c.state = "burning";
+                c.f = Math.max(c.f, 0.4);
+              }
+            }
+          }
+          amber(t, r) {
+            this.ambT = t;
+            this.ambRate = r;
+          }
+          setState(name) {
+            this.state = name;
+            this.ts = 0;
+            if (name === "title") {
+              this.cakeP = 0;
+              this.ambT = 1;
+            } else if (name === "intro") {
+              this.cakeP = 0;
+              this.amber(0.8, 2);
+            } else if (name === "wish") {
+              this.cakeP = 1;
+              this.prepareCandles();
+              this.amber(0.2, 1.4);
+            } else if (name === "blow") {
+              this.cakeP = 1;
+              this.prepareCandles();
+              this.blowPhase = "ready";
+              this.charge = 0;
+              this.msg = "";
+              this.msgT = 99;
+              this.amber(0.2, 2);
+            } else if (name === "reveal") {
+              this.revealed = false;
+              this.amber(0.05, 3);
+            } else if (name === "celebrate") {
+              this.amber(0.92, 1.2);
+              this.warmT = 1;
+              this.goldT = 0.42;
+              this.goldRate = 0.8;
+              this.spotT = 1;
+              this.conf.spawn(220, -760, -20);
+            }
+          }
+          onEnter() {
+            const s = this.state;
+            if (s === "title") this.setState("intro");
+            else if (s === "intro") this.setState("wish");
+            else if (s === "wish") this.setState("blow");
+            else if (s === "reveal" && this.ts > 2) this.setState("celebrate");
+          }
+          update(dt) {
+            this.t += dt;
+            this.ts += dt;
+            const space = this.spaceDown();
+            this["upd_" + this.state](dt, space);
+            if (this.state !== "blow")
+              this.wind = approach(this.wind, 0, 5, dt);
+            this.amb = approach(this.amb, this.ambT, this.ambRate, dt);
+            this.warm = approach(this.warm, this.warmT, 1.5, dt);
+            this.gold = approach(this.gold, this.goldT, this.goldRate, dt);
+            this.spot = approach(this.spot, this.spotT, 1.4, dt);
+            this.flash = Math.max(0, this.flash - dt * 1.8);
+            let auraT = 0;
+            if (this.state === "blow")
+              auraT =
+                this.blowPhase === "holding"
+                  ? 0.62 * this.charge
+                  : this.blowPhase === "release"
+                    ? 0.7 * this.wind
+                    : 0;
+            this.aura = approach(this.aura, auraT, 8, dt);
+            this.cakeY = CAKE_Y + (1 - easeOutCubic(this.cakeP)) * 720;
+            this.updateCandles(dt);
+            this.smoke.update(dt, this.wind);
+            this.motes.update(dt, this.t, this.wind);
+            this.gather.update(dt);
+            this.burst.update(dt);
+            this.windfx.update(dt, this.wind);
+            const party = this.state === "celebrate",
+              np = party ? this.nameFw.phase(this.ts) : 0;
+            this.fw.update(dt, party, party && np < 5.2);
+            // side bursts the moment the name opens
+            if (party && np >= 0.9 && np - dt < 0.9) {
+              this.fw.explode(115, 400, { kind: "peony", col: "rose" });
+              this.fw.explode(685, 400, { kind: "peony", col: "blue" });
+            }
+            this.conf.update(dt, this.t, this.wind);
+          }
+          targets() {
+            return this.candles.map((c) => [c.sx, c.fy - 12]);
+          }
+          upd_title() {}
+          upd_intro() {
+            const ts = this.ts;
+            this.cakeP = clamp((ts - 0.5) / 3.8);
+            for (const c of this.candles)
+              c.reveal = clamp((ts - 4.2 - c.order * 0.3) / 0.55);
+            if (ts >= 8.6) this.setState("wish");
+          }
+          upd_wish(dt) {
+            const ts = this.ts;
+            if (ts > 1) {
+              const rate = Math.min(1, (ts - 1) / 2) * 55;
+              this.gather.spawn(
+                poisson(rate * dt),
+                [400, 570],
+                150,
+                330,
+                this.targets(),
+              );
+            }
+            if (ts >= 8) this.setState("blow");
+          }
+          upd_blow(dt, space) {
+            const active = this.candles.some(
+              (c) => c.state === "burning" || c.state === "snuffing",
+            );
+            this.ambT = active ? 0.2 : 0.06;
+            this.msgT += dt;
+            if (this.blowPhase === "ready") {
+              this.charge = Math.max(0, this.charge - dt * 2);
+              this.wind = approach(this.wind, 0, 5, dt);
+              if (space) {
+                this.blowPhase = "holding";
+                this.msgT = 99;
+              }
+            } else if (this.blowPhase === "holding") {
+              this.charge = Math.min(1, this.charge + dt / 2);
+              this.wind = approach(
+                this.wind,
+                0.95 * smooth(this.charge) + 0.05,
+                6,
+                dt,
+              );
+              if (this.charge > 0.05)
+                this.gather.spawn(
+                  poisson(70 * this.charge * dt),
+                  [400, 570],
+                  120,
+                  270,
+                  this.targets(),
+                );
+              if (!space) this.releaseBlow();
+            } else {
+              this.relT += dt;
+              this.wind = approach(
+                this.wind,
+                this.gust * Math.exp(-this.relT * 1.5),
+                16,
+                dt,
+              );
+              this.pending = this.pending.filter(([at, c]) => {
+                if (this.relT >= at) {
+                  c.state = "snuffing";
+                  return false;
+                }
+                return true;
+              });
+              const busy =
+                this.pending.length > 0 ||
+                this.candles.some((c) => c.state === "snuffing");
+              if (!busy && this.relT > 1.1) {
+                if (this.candles.some((c) => c.state === "burning")) {
+                  this.blowPhase = "ready";
+                  this.charge = 0;
+                  this.msg = this.chosenCount > 0 ? "almost" : "short";
+                  this.msgT = 0;
+                } else this.setState("reveal");
+              }
+            }
+          }
+          releaseBlow() {
+            const lit = this.candles
+                .filter((c) => c.state === "burning")
+                .sort((a, b) => a.thr - b.thr),
+              chosen =
+                this.charge >= 0.88
+                  ? lit
+                  : lit.filter((c) => c.thr <= this.charge);
+            this.chosenCount = chosen.length;
+            this.pending = chosen.map((c, i) => [
+              0.1 + i * 0.14 + uni(0, 0.05),
+              c,
+            ]);
+            this.gust = 0.7 + 0.4 * this.charge;
+            this.relT = 0;
+            this.blowPhase = "release";
+          }
+          upd_reveal() {
+            const ts = this.ts;
+            if (ts >= 1.5 && !this.revealed) {
+              this.revealed = true;
+              this.flash = 1;
+              this.goldT = 1;
+              this.goldRate = 8;
+              this.amber(1, 7);
+              this.warmT = 0.6;
+              this.burstReveal();
+            }
+            if (ts >= 7.6) this.setState("celebrate");
+          }
+          upd_celebrate(dt) {
+            this.conf.spawn(poisson(34 * dt), -30, -10);
+          }
+          burstReveal() {
+            for (let i = 0; i < 420; i++) {
+              const a = uni(0, TAU),
+                sp = Math.random() < 0.45 ? uni(420, 860) : uni(120, 420);
+              this.burst.add(
+                400 + normal(0, 6),
+                540 + normal(0, 6),
+                Math.cos(a) * sp,
+                Math.sin(a) * sp * 0.9 - 40,
+                uni(1.6, 3.4),
+                uni(0.9, 1.8),
+                45,
+                weighted([2, 3, 5], [0.6, 0.3, 0.1]),
+                weighted([0, 5, 1, 4], [0.5, 0.3, 0.15, 0.05]),
+              );
+            }
+          }
+          updateCandles(dt) {
+            const t = this.t;
+            for (const c of this.candles) {
+              c.sx = CAKE_X0 + c.lx;
+              c.sy = this.cakeY + c.ly;
+              c.fy = c.sy - 62.5;
+              c.flick = 0.86 + 0.14 * c.flicker(t * 1.2);
+              if (c.state === "idle") {
+                if (c.reveal >= 1) {
+                  c.wait += dt;
+                  if (c.wait > 0.25) c.state = "burning";
+                }
+              } else if (c.state === "burning")
+                c.f = Math.min(1, c.f + dt * 1.7);
+              else if (c.state === "snuffing") {
+                c.f -= dt / 0.32;
+                if (c.f <= 0) {
+                  c.f = 0;
+                  c.state = "out";
+                  c.outT = 0;
+                  this.onOut(c);
+                }
+              } else if (c.state === "out") {
+                c.outT += dt;
+                c.smokeAcc += (5 + 20 * Math.exp(-c.outT / 2.2)) * dt;
+                const n = Math.trunc(c.smokeAcc);
+                if (n) {
+                  c.smokeAcc -= n;
+                  this.smoke.emit(c.sx + 0.3, c.fy, n, 0.17, 5);
+                }
+              }
+            }
+          }
+          onOut(c) {
+            this.smoke.emit(c.sx, c.fy, 4, 0.3, 7, [3.4, 5]);
+            for (let i = 0; i < 6; i++)
+              this.burst.add(
+                c.sx,
+                c.fy,
+                uni(-35, 35),
+                -uni(40, 120),
+                uni(0.4, 0.9),
+                2,
+                20,
+                2,
+                4,
+              );
+          }
+
+          drawCake() {
+            const s = this.screen,
+              y0 = Math.trunc(this.cakeY);
+            s.drawImage(this.refl, CAKE_X0, y0 + 507);
+            s.drawImage(this.cake, CAKE_X0, y0);
+            for (const c of [...this.candles].sort((a, b) => a.ly - b.ly)) {
+              const r = easeOutCubic(c.reveal);
+              if (r <= 0) continue;
+              s.save();
+              s.beginPath();
+              s.rect(Math.trunc(c.sx) - 14, 0, 28, Math.trunc(c.sy) + 2);
+              s.clip();
+              s.drawImage(
+                this.candleSprites[c.kind],
+                Math.trunc(c.sx) - 9,
+                Math.trunc(c.sy) - 65 + Math.trunc((1 - r) * 68),
+              );
+              s.restore();
+            }
+          }
+          applyLighting() {
+            const g = this.lx;
+            g.drawImage(this.vig, 0, 0);
+            const a = this.amb,
+              cool = [0.78, 0.86, 1],
+              warm = [1, 0.93, 0.82];
+            fillMode(
+              g,
+              "multiply",
+              rgb(
+                [0, 1, 2].map((i) =>
+                  Math.trunc(
+                    clamp(a * lerp(cool[i], warm[i], this.warm)) * 255,
+                  ),
+                ),
+              ),
+            );
+            for (const c of this.candles)
+              if (c.f > 0.02)
+                this.glCandle.add(
+                  g,
+                  c.sx / 2,
+                  (c.fy - 14) / 2,
+                  0.26 * c.f * c.flick,
+                );
+            const k = Math.min(1, this.spot * 0.8 + this.gold * 0.55);
+            if (k > 0.02) this.glSpot.add(g, 200, 295, k);
+            const s = this.screen;
+            s.globalCompositeOperation = "multiply";
+            s.drawImage(this.lm, 0, 0, W, H);
+            s.globalCompositeOperation = "source-over";
+          }
+          drawFlame(c) {
+            if (c.f <= 0.02) return;
+            const t = this.t,
+              wl = clamp(
+                this.wind * (0.85 + 0.3 * Math.sin(c.ph[3] + t * 0.7)),
+                0,
+                1.2,
+              ),
+              n1 = c.flicker(t),
+              n2 = c.flicker(t * 1.31 + 4),
+              f = c.f;
+            const Hh =
+                42 *
+                f *
+                (1 + 0.11 * n1 + 0.05 * Math.sin(t * 23 + c.ph[3])) *
+                (1 - 0.34 * wl),
+              Ww = 7.4 * (0.55 + 0.45 * f) * (1 - 0.1 * wl) * (1 + 0.06 * n2),
+              lean = wl * 17 + n2 * 2.6 * (1 + 2.2 * wl),
+              sway = n1 * 1.6 * (1 + 1.5 * wl),
+              ox = 48,
+              oy = 100,
+              g = this.fx;
+            g.clearRect(0, 0, 192, 224);
+            // pygame replaces pixels on alpha surfaces: punch out first, then paint
+            const replace = (path, color) => {
+              g.globalCompositeOperation = "destination-out";
+              g.fillStyle = "#000";
+              g.beginPath();
+              path();
+              g.fill();
+              g.globalCompositeOperation = "lighter";
+              g.fillStyle = color;
+              g.fill();
+              g.globalCompositeOperation = "source-over";
+            };
+            const poly = (hs, ws, color) => {
+              const L = [],
+                Rr = [];
+              for (let i = 0; i <= 14; i++) {
+                const u = i / 14,
+                  w = ws * Math.sin(Math.PI * Math.pow(u, 0.62)),
+                  cx = ox + lean * Math.pow(u, 1.7) + sway * u,
+                  y = oy - hs * u;
+                L.push([cx - w, y]);
+                Rr.push([cx + w, y]);
+              }
+              const pts = L.concat(Rr.reverse());
+              replace(() => {
+                pts.forEach(([x, y], i) =>
+                  i ? g.lineTo(x * 2, y * 2) : g.moveTo(x * 2, y * 2),
+                );
+                g.closePath();
+              }, color);
+            };
+            poly(Hh * 1.18, Ww * 1.5, rgb([255, 96, 16], 60));
+            poly(Hh * 1.08, Ww * 1.22, rgb([255, 140, 28], 130));
+            poly(Hh, Ww, rgb([255, 190, 60], 235));
+            poly(Hh * 0.72, Ww * 0.66, rgb([255, 232, 150]));
+            poly(Hh * 0.4, Ww * 0.34, rgb([255, 252, 232]));
+            const ew = Math.max(2, Math.trunc(Ww * 2)),
+              ex = Math.trunc((ox - Ww * 0.5) * 2),
+              ey = Math.trunc((oy - 5) * 2);
+            replace(
+              () => g.ellipse(ex + ew / 2, ey + 7, ew / 2, 7, 0, 0, TAU),
+              rgb([80, 130, 255], 150),
+            );
+            const gx = c.sx + lean * 0.45,
+              gy = c.fy - Hh * 0.45;
+            this.glHalo.add(this.screen, gx, gy, 0.2 * f * c.flick);
+            this.glFlame.add(this.screen, gx, gy, 0.55 * f * c.flick);
+            this.screen.drawImage(
+              this.flameBig,
+              Math.trunc(c.sx) - ox,
+              Math.trunc(c.fy) - oy,
+              96,
+              112,
+            );
+          }
+          draw() {
+            const s = this.screen,
+              st = this.state,
+              t = this.t;
+            s.drawImage(this.bg, 0, 0);
+            if (this.gold > 0.01) this.goldGlow.add(s, W / 2, H / 2, this.gold);
+            this.fw.draw(s);
+            if (st !== "title") this.drawCake();
+            this.applyLighting();
+            this.motes.draw(s, t, st === "celebrate" ? 0.6 : 1);
+            if (this.aura > 0.02)
+              this.glAura.add(
+                s,
+                400,
+                565,
+                this.aura * (0.85 + 0.15 * Math.sin(t * 9)),
+              );
+            this.gather.draw(s);
+            this.windfx.draw(s, this.wind);
+            for (const c of [...this.candles].sort((a, b) => a.ly - b.ly)) {
+              this.drawFlame(c);
+              if (c.state === "out") {
+                const e = Math.exp(-c.outT / 1.7);
+                if (e > 0.05) {
+                  this.glEmber.add(s, c.sx, c.fy, 0.9 * e);
+                  if (e > 0.2)
+                    circle(
+                      s,
+                      Math.trunc(c.sx),
+                      Math.trunc(c.fy),
+                      1.2,
+                      "rgb(255,130,60)",
+                    );
+                }
+              }
+            }
+            this.smoke.draw(s);
+            this.burst.draw(s);
+            if (st === "celebrate") this.nameFw.draw(s, this.ts, this.glText);
+            if (this.spot > 0.02) this.beam.add(s, 400, 360, this.spot * 0.7);
+            if (this.flash > 0.01) {
+              const v = this.flash;
+              fillMode(
+                s,
+                "lighter",
+                rgb([
+                  Math.trunc(255 * v * 0.9),
+                  Math.trunc(215 * v * 0.8),
+                  Math.trunc(140 * v * 0.7),
+                ]),
+              );
+            }
+            this.conf.draw(s);
+            this.drawUI();
+          }
+          drawUI() {
+            const s = this.screen,
+              st = this.state,
+              ts = this.ts,
+              t = this.t,
+              tx = this.tx,
+              B = (k, x, y, a, sc) => blitCentered(s, tx[k], x, y, a, sc);
+            if (st === "title") {
+              const a = smooth(t / 1.2);
+              this.glText.add(s, 400, 470, 0.22 * a);
+              B("title", 400, 470, a);
+              B("title_sub", 400, 548, smooth((t - 0.8) / 1) * 0.9);
+              B(
+                "press_enter",
+                400,
+                700,
+                smooth((t - 1.6) / 0.8) * (0.55 + 0.45 * Math.sin(t * 2.4)),
+              );
+            } else if (st === "intro")
+              B(
+                "t1",
+                400,
+                170,
+                smooth((ts - 1.8) / 1.2) * (1 - smooth((ts - 7.6) / 0.9)),
+              );
+            else if (st === "wish") {
+              const fade = 1 - smooth((ts - 4.4) / 0.6);
+              B("t2a", 400, 150, smooth((ts - 0.8) / 1) * fade);
+              B("t2b", 400, 215, smooth((ts - 2.2) / 1) * fade);
+              [..."321"].forEach((d, i) => {
+                const lt = ts - 5 - i;
+                if (lt >= 0 && lt < 1)
+                  B(
+                    "cd" + d,
+                    400,
+                    300,
+                    smooth(lt / 0.25) * (1 - smooth((lt - 0.62) / 0.38)),
+                    lerp(1.35, 1, easeOutCubic(lt / 0.9)),
+                  );
+              });
+            } else if (st === "blow") {
+              const fadeIn = smooth(ts),
+                pulse = 0.6 + 0.4 * Math.sin(t * 2.6);
+              if (this.blowPhase === "holding") {
+                const key = this.charge >= 0.97 ? "release" : "keep";
+                B(
+                  key,
+                  400,
+                  1005,
+                  key === "release" ? 0.6 + 0.4 * Math.sin(t * 6) : 0.85,
+                );
+              } else if (this.blowPhase === "ready" && this.msgT < 4.6)
+                B(
+                  this.msg,
+                  400,
+                  1005,
+                  smooth(this.msgT / 0.3) *
+                    (1 - smooth((this.msgT - 3.8) / 0.8)),
+                );
+              else if (this.blowPhase === "ready")
+                B("instr", 400, 1005, fadeIn * pulse);
+              if (this.blowPhase !== "release") {
+                const x0 = 250,
+                  x1 = 550,
+                  y = 1062;
+                s.fillStyle = rgb(scaleCol([120, 110, 90], 0.35 * fadeIn));
+                s.fillRect(x0, y - 1, x1 - x0, 2);
+                if (this.charge > 0.01) {
+                  const xe = Math.trunc(lerp(x0, x1, this.charge));
+                  s.fillStyle = "rgb(236,204,130)";
+                  s.fillRect(x0, y - 1, xe - x0, 3);
+                  this.glFlame.add(s, xe, y, 0.7);
+                }
+              }
+            } else if (st === "reveal") {
+              if (this.revealed) {
+                const tt = ts - 2.3;
+                this.glText.add(
+                  s,
+                  400,
+                  190,
+                  0.25 * smooth(tt) * (1 - smooth((ts - 6.8) / 0.8)),
+                );
+                this.lnWish.draw(s, 400, 190, tt, {
+                  alpha: 1 - smooth((ts - 7) / 0.6),
+                  waveT: t,
+                });
+                B(
+                  "sub_wish",
+                  400,
+                  265,
+                  smooth((ts - 3.6) / 1.1) * (1 - smooth((ts - 7) / 0.6)),
+                );
+              }
+            } else if (st === "celebrate") {
+              const fo = 1 - smooth(ts / 0.9);
+              if (fo > 0.01) {
+                this.lnWish.draw(s, 400, 190, 99, { alpha: fo });
+                B("sub_wish", 400, 265, fo);
+              }
+              this.glText.add(s, 400, 995, 0.38 * smooth((ts - 0.3) / 1.2));
+              this.lnHappy.draw(s, 400, 938, ts - 0.5, { waveT: t });
+              this.lnBday.draw(s, 400, 1040, ts - 0.9, { waveT: t });
+              B("sub_hb", 400, 1116, smooth((ts - 2.8) / 1.2));
+              if (ts > 9)
+                B(
+                  "replay",
+                  400,
+                  TOUCH ? 1162 : 1148,
+                  smooth(ts - 9) * (0.5 + 0.5 * Math.sin(t * 2.2)),
+                );
+            }
+            if (tx.footer && (st !== "celebrate" || ts < 9))
+              B("footer", 400, 1176, 0.36);
+          }
+        }
+
+        /* ---------- input & main loop ---------- */
+        async function main() {
+          const canvas = document.getElementById("stage"),
+            wrap = document.getElementById("wrap");
+          // wait for web fonts, but never block more than 2.5s
+          if (document.fonts) {
+            const want = [
+              "italic 28px Gelasio",
+              "bold 66px Gelasio",
+              "170px Gelasio",
+            ].map((f) =>
+              document.fonts.load(f, "ABCabc İıĞğŞşÇçÖöÜü").catch(() => {}),
+            );
+            await Promise.race([
+              Promise.all(want),
+              new Promise((r) => setTimeout(r, 2500)),
+            ]);
+          }
+          const game = new Game(canvas);
+          let keySpace = false,
+            pointerSpace = false;
+          game.spaceDown = () => keySpace || pointerSpace;
+          function fit() {
+            const k = Math.min(wrap.clientWidth / W, wrap.clientHeight / H);
+            canvas.style.width = W * k + "px";
+            canvas.style.height = H * k + "px";
+          }
+          new ResizeObserver(fit).observe(wrap);
+          addEventListener("orientationchange", () => setTimeout(fit, 250));
+          fit();
+          function toggleFullscreen() {
+            try {
+              const p = document.fullscreenElement
+                ? document.exitFullscreen()
+                : wrap.requestFullscreen();
+              if (p) p.catch(() => {});
+            } catch (e) {}
+          }
+          addEventListener("keydown", (e) => {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.code === "Space") {
+              e.preventDefault();
+              keySpace = true;
+              return;
+            }
+            if (e.repeat) return;
+            if (e.code === "Enter" || e.code === "NumpadEnter") {
+              e.preventDefault();
+              game.onEnter();
+            } else if (e.code === "KeyR") game.reset("intro");
+            else if (e.code === "KeyF") toggleFullscreen();
+            // A page cannot close its own tab: ESC leaves fullscreen, otherwise returns to the title screen.
+            else if (e.code === "Escape") {
+              if (document.fullscreenElement) toggleFullscreen();
+              else game.reset("title");
+            }
+          });
+          addEventListener("keyup", (e) => {
+            if (e.code === "Space") {
+              e.preventDefault();
+              keySpace = false;
+            }
+          });
+          // mouse / touch anywhere on screen: hold acts as SPACE on the candle screen, tap acts as ENTER elsewhere
+          const held = new Set();
+          const release = (e) => {
+            held.delete(e.pointerId);
+            if (!held.size) pointerSpace = false;
+          };
+          const releaseAll = () => {
+            held.clear();
+            keySpace = pointerSpace = false;
+          };
+          let wakeLock = null;
+          async function keepAwake() {
+            try {
+              if (navigator.wakeLock && (!wakeLock || wakeLock.released))
+                wakeLock = await navigator.wakeLock.request("screen");
+            } catch (_) {}
+          }
+          wrap.addEventListener("pointerdown", (e) => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            canvas.focus({ preventScroll: true });
+            if (e.pointerType === "touch" && !TOUCH) {
+              TOUCH = true;
+              game.buildTexts();
+            }
+            if (TOUCH) keepAwake();
+            if (game.state === "blow") {
+              held.add(e.pointerId);
+              pointerSpace = true;
+              try {
+                wrap.setPointerCapture(e.pointerId);
+              } catch (_) {}
+            } else if (game.state === "celebrate") {
+              if (game.ts > 9) game.reset("intro");
+            } else game.onEnter();
+          });
+          addEventListener("pointerup", release);
+          addEventListener("pointercancel", release);
+          // stop iOS long-press magnifier, callouts, scrolling and zoom
+          for (const n of ["touchstart", "touchmove", "touchend"])
+            wrap.addEventListener(
+              n,
+              (e) => {
+                if (e.cancelable) e.preventDefault();
+              },
+              { passive: false },
+            );
+          for (const n of [
+            "contextmenu",
+            "selectstart",
+            "gesturestart",
+            "dblclick",
+          ])
+            document.addEventListener(n, (e) => e.preventDefault());
+          addEventListener("blur", releaseAll);
+          document.addEventListener("visibilitychange", () => {
+            releaseAll();
+            if (!document.hidden && wakeLock) keepAwake();
+          });
+          canvas.focus();
+          let last = performance.now();
+          function frame(now) {
+            requestAnimationFrame(frame);
+            const el = now - last;
+            if (el < 1000 / FPS - 2) return; // cap at 60 FPS like the original
+            last = now;
+            game.update(Math.min(Math.max(el, 0) / 1000, 0.05));
+            game.draw();
+          }
+          game.draw();
+          requestAnimationFrame(frame);
+          window.__game = game;
+        }
+        main();
+      })();
+    </script>
+  </body>
+</html>
